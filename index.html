@@ -50,6 +50,31 @@
     opacity:0.7;
     text-transform:uppercase;
   }
+
+  .login-btn{
+    margin-top:40px;
+    padding:14px 42px;
+    font-size:15px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:#eef1ff;
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.25);
+    border-radius:40px;
+    backdrop-filter:blur(10px);
+    cursor:pointer;
+    pointer-events:auto;
+    transition:all 0.35s ease;
+  }
+  .login-btn:hover{
+    background:rgba(109,140,255,0.18);
+    border-color:rgba(109,140,255,0.6);
+    box-shadow:0 0 30px rgba(109,140,255,0.35);
+    transform:translateY(-2px);
+  }
+  .login-btn:active{
+    transform:translateY(0);
+  }
 </style>
 </head>
 <body>
@@ -59,6 +84,7 @@
 <div class="overlay">
   <div class="clock" id="clock">00:00:00</div>
   <div class="date" id="date">Loading...</div>
+  <button class="login-btn" onclick="window.location.href='login.html'">Login</button>
 </div>
 
 <script>
