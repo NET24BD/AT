@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login</title>
+<style>
+  :root{
+    --deep: #060912;
+    --glow1: #6d8cff;
+    --glow2: #9b6dff;
+    --glow3: #4dd6c0;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:var(--deep);
+    font-family:'Segoe UI', system-ui, sans-serif;
+  }
+  #bg-canvas{
+    position:fixed;
+    top:0;left:0;
+    width:100vw;
+    height:100vh;
+    display:block;
+  }
+
+  .wrap{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+
+  .card{
+    position:relative;
+    width:380px;
+    max-width:100%;
+    padding:38px 34px 30px;
+    background:rgba(255,255,255,0.05);
+    border:1px solid rgba(255,255,255,0.18);
+    border-radius:22px;
+    backdrop-filter:blur(18px);
+    color:#eef1ff;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+    text-align:center;
+    opacity:0;
+    transform:translateY(24px) scale(0.96);
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(.2,.8,.2,1);
+  }
+  .card.reveal{
+    opacity:1;
+    transform:translateY(0) scale(1);
+  }
+
+  /* ---------- Walking woman intro ---------- */
+  #intro-stage{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:5;
+  }
+  #walker{
+    position:absolute;
+    bottom:8%;
+    left:-14%;
+    width:120px;
+    height:220px;
+    animation: walkAcross 3.4s cubic-bezier(.45,.05,.55,.95) forwards;
+  }
+  @keyframes walkAcross{
+    0%{ left:-14%; }
+    62%{ left:calc(50% - 60px); }
+    100%{ left:calc(50% - 60px); }
+  }
+  #walker .leg{
+    transform-origin:top center;
+    animation: legSwing 0.55s ease-in-out infinite;
+  }
+  #walker .leg.back{ animation-delay:0.275s; }
+  @keyframes legSwing{
+    0%,100%{ transform: rotate(18deg); }
+    50%{ transform: rotate(-18deg); }
+  }
+  #walker .arm-front{
+    transform-origin:top center;
+    animation: armSwing 0.55s ease-in-out infinite;
+  }
+  #walker .arm-back{
+    transform-origin:top center;
+    animation: armSwingBack 0.55s ease-in-out infinite;
+  }
+  @keyframes armSwing{
+    0%,100%{ transform: rotate(-14deg); }
+    50%{ transform: rotate(18deg); }
+  }
+  @keyframes armSwingBack{
+    0%,100%{ transform: rotate(20deg); }
+    50%{ transform: rotate(-16deg); }
+  }
+  #walker.stopped .leg, #walker.stopped .arm-front, #walker.stopped .arm-back{
+    animation-play-state: paused;
+  }
+  #walker.stopped{
+    animation-play-state: paused;
+  }
+
+  #bag-glow{
+    opacity:0;
+    transition: opacity 0.4s ease;
+  }
+  #bag-glow.show{ opacity:1; }
+
+  #portal{
+    position:absolute;
+    width:14px;
+    height:14px;
+    border-radius:50%;
+    background: radial-gradient(circle, #cfe0ff 0%, var(--glow1) 45%, transparent 75%);
+    box-shadow:0 0 20px 6px rgba(109,140,255,0.6);
+    opacity:0;
+    transform:translate(-50%,-50%) scale(0.3);
+    transition: opacity 0.4s ease;
+  }
+  #portal.expand{
+    opacity:1;
+    animation: portalGrow 1s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  @keyframes portalGrow{
+    0%{ transform:translate(-50%,-50%) scale(0.3); }
+    100%{ transform:translate(-50%,-50%) scale(60); }
+  }
+
+  #skip-intro{
+    position:fixed;
+    top:20px;
+    right:20px;
+    z-index:10;
+    padding:8px 16px;
+    font-size:12px;
+    letter-spacing:1px;
+    color:#eef1ff;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.2);
+    border-radius:20px;
+    cursor:pointer;
+    opacity:0.7;
+    transition:opacity 0.2s ease;
+  }
+  #skip-intro:hover{ opacity:1; }
+
+  .mascot{
+    font-size:46px;
+    display:inline-block;
+    margin-bottom:6px;
+    transition:transform 0.25s ease;
+  }
+  .mascot.wink{ transform:rotate(-8deg) scale(1.1); }
+  .mascot.peek{ transform:translateY(-4px) rotate(6deg); }
+
+  h1{
+    font-size:22px;
+    font-weight:600;
+    letter-spacing:1px;
+    margin-bottom:4px;
+  }
+  .sub{
+    font-size:13px;
+    opacity:0.65;
+    margin-bottom:22px;
+    min-height:16px;
+    transition:opacity 0.3s ease;
+  }
+
+  .field{
+    position:relative;
+    margin-bottom:16px;
+    text-align:left;
+  }
+  .field label{
+    display:block;
+    font-size:11px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    opacity:0.55;
+    margin-bottom:6px;
+  }
+  .field input{
+    width:100%;
+    padding:12px 14px;
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.2);
+    border-radius:10px;
+    color:#eef1ff;
+    font-size:14px;
+    outline:none;
+    transition:border-color 0.25s ease, background 0.25s ease;
+  }
+  .field input::placeholder{ color:rgba(238,241,255,0.35); }
+  .field input:focus{
+    border-color:var(--glow1);
+    background:rgba(109,140,255,0.08);
+  }
+  .eye{
+    position:absolute;
+    right:12px;
+    top:34px;
+    cursor:pointer;
+    font-size:16px;
+    opacity:0.6;
+    user-select:none;
+  }
+  .eye:hover{ opacity:1; }
+
+  .capslock{
+    font-size:11px;
+    color:#ffd479;
+    text-align:left;
+    height:14px;
+    margin:-8px 0 10px 2px;
+    opacity:0;
+    transition:opacity 0.2s ease;
+  }
+  .capslock.show{ opacity:1; }
+
+  .login-btn{
+    width:100%;
+    padding:13px;
+    margin-top:6px;
+    font-size:14px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:#0a0d1a;
+    background:linear-gradient(135deg, var(--glow1), var(--glow2));
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+    transition:transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .login-btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 25px rgba(109,140,255,0.35);
+  }
+  .login-btn:active{ transform:translateY(0); }
+  .login-btn.loading{
+    pointer-events:none;
+    opacity:0.85;
+  }
+
+  .foot{
+    margin-top:18px;
+    font-size:12px;
+    opacity:0.5;
+  }
+  .foot a{ color:var(--glow3); text-decoration:none; }
+  .foot a:hover{ text-decoration:underline; }
+
+  .joke-toast{
+    position:fixed;
+    bottom:24px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.2);
+    backdrop-filter:blur(12px);
+    color:#eef1ff;
+    padding:10px 18px;
+    border-radius:30px;
+    font-size:13px;
+    opacity:0;
+    pointer-events:none;
+    transition:all 0.35s ease;
+    white-space:nowrap;
+  }
+  .joke-toast.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<button id="skip-intro" onclick="skipIntro()">Skip ⏭</button>
+
+<div id="intro-stage">
+  <svg id="walker" viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg">
+    <!-- back leg -->
+    <rect class="leg back" x="55" y="120" width="10" height="60" rx="5" fill="#8fa3ff" opacity="0.65"/>
+    <!-- back arm -->
+    <rect class="arm-back" x="72" y="70" width="8" height="55" rx="4" fill="#8fa3ff" opacity="0.65"/>
+    <!-- torso -->
+    <path d="M45 60 Q60 50 75 60 L80 130 Q60 140 40 130 Z" fill="#aebcff"/>
+    <!-- head -->
+    <circle cx="60" cy="38" r="18" fill="#c7d1ff"/>
+    <!-- hair -->
+    <path d="M42 34 Q60 14 78 34 Q80 55 72 62 Q75 40 60 32 Q45 40 48 62 Q40 55 42 34 Z" fill="#7d8dff"/>
+    <!-- front arm -->
+    <rect class="arm-front" x="40" y="70" width="8" height="55" rx="4" fill="#c7d1ff"/>
+    <!-- bag -->
+    <g id="bag-group">
+      <rect x="30" y="95" width="26" height="30" rx="6" fill="#4dd6c0" opacity="0.9"/>
+      <path d="M34 95 Q43 78 52 95" stroke="#4dd6c0" stroke-width="4" fill="none"/>
+      <circle id="bag-glow" cx="43" cy="110" r="16" fill="url(#bagGlowGrad)"/>
+    </g>
+    <!-- front leg -->
+    <rect class="leg front" x="48" y="120" width="10" height="60" rx="5" fill="#c7d1ff"/>
+
+    <defs>
+      <radialGradient id="bagGlowGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#eaffff" stop-opacity="0.95"/>
+        <stop offset="60%" stop-color="#6d8cff" stop-opacity="0.5"/>
+        <stop offset="100%" stop-color="#6d8cff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+  </svg>
+
+  <div id="portal"></div>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <div class="mascot" id="mascot">🐱</div>
+    <h1>Welcome back, hooman</h1>
+    <div class="sub" id="sub">The cat is judging your password strength.</div>
+
+    <form id="loginForm" onsubmit="return handleLogin(event)">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="you@notarobot.com" required>
+      </div>
+
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••" required
+               oninput="checkCaps(event)" onkeyup="checkCaps(event)">
+        <span class="eye" id="eyeBtn" onclick="togglePass()">👁️</span>
+      </div>
+      <div class="capslock" id="capsWarn">😬 Caps Lock is on. Yelling won't help.</div>
+
+      <button type="submit" class="login-btn" id="loginBtn">Enter the Void</button>
+    </form>
+
+    <div class="foot">Forgot password? <a href="#" onclick="joke('Have you tried asking nicely? 🥺'); return false;">Click here</a></div>
+  </div>
+</div>
+
+<div class="joke-toast" id="toast"></div>
+
+<script>
+/* ============ Background: reused live wallpaper ============ */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize(){ W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+window.addEventListener('resize', resize);
+resize();
+
+const STAR_COUNT = 150;
+const stars = [];
+for(let i=0;i<STAR_COUNT;i++){
+  stars.push({ x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.4+0.3, tw: Math.random()*Math.PI*2, speed: Math.random()*0.02+0.005 });
+}
+const orbs = [
+  {x:0.2, y:0.3, r:280, color:'109,140,255', t:0},
+  {x:0.75, y:0.65, r:320, color:'155,109,255', t:2},
+  {x:0.5, y:0.85, r:240, color:'77,214,192', t:4}
+];
+let shootingStars = [];
+function spawnShootingStar(){
+  shootingStars.push({ x: Math.random()*W*0.6+W*0.2, y: Math.random()*H*0.3, len: Math.random()*120+80, speed: Math.random()*8+6, angle: Math.PI/4+(Math.random()*0.2-0.1), life:1 });
+}
+setInterval(()=>{ if(Math.random()<0.6) spawnShootingStar(); }, 3200);
+
+function drawBackground(){
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#050712'); g.addColorStop(0.5,'#0a0f24'); g.addColorStop(1,'#0d1330');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+}
+function drawOrbs(time){
+  orbs.forEach(o=>{
+    const ox=(o.x+Math.sin(time*0.12+o.t)*0.05)*W, oy=(o.y+Math.cos(time*0.09+o.t)*0.05)*H;
+    const g=ctx.createRadialGradient(ox,oy,0,ox,oy,o.r);
+    g.addColorStop(0,`rgba(${o.color},0.28)`); g.addColorStop(1,`rgba(${o.color},0)`);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(ox,oy,o.r,0,Math.PI*2); ctx.fill();
+  });
+}
+function drawStars(time){
+  stars.forEach(s=>{
+    const alpha=0.5+Math.sin(time*s.speed*10+s.tw)*0.5;
+    ctx.beginPath(); ctx.fillStyle=`rgba(255,255,255,${alpha*0.85})`;
+    ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill();
+  });
+}
+function drawShootingStars(){
+  shootingStars.forEach(s=>{
+    const tx=s.x-Math.cos(s.angle)*s.len, ty=s.y-Math.sin(s.angle)*s.len;
+    const g=ctx.createLinearGradient(s.x,s.y,tx,ty);
+    g.addColorStop(0,`rgba(255,255,255,${s.life})`); g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.strokeStyle=g; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.lineTo(tx,ty); ctx.stroke();
+    s.x+=Math.cos(s.angle)*s.speed; s.y+=Math.sin(s.angle)*s.speed; s.life-=0.012;
+  });
+  shootingStars = shootingStars.filter(s=> s.life>0 && s.x<W+200 && s.y<H+200);
+}
+let start=null;
+function animate(ts){
+  if(!start) start=ts;
+  const time=(ts-start)/1000;
+  drawBackground(); drawOrbs(time); drawStars(time); drawShootingStars();
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+/* ============ Walking intro sequence ============ */
+const walker = document.getElementById('walker');
+const bagGlow = document.getElementById('bag-glow');
+const portal = document.getElementById('portal');
+const introStage = document.getElementById('intro-stage');
+const card = document.querySelector('.card');
+let introDone = false;
+
+function runIntro(){
+  if(introDone) return;
+  // Walker arrives ~62% of 3.4s animation
+  setTimeout(()=>{
+    walker.classList.add('stopped');
+    bagGlow.classList.add('show');
+  }, 3400);
+
+  setTimeout(()=>{
+    // position portal at bag location relative to viewport
+    const rect = walker.getBoundingClientRect();
+    portal.style.left = (rect.left + rect.width*0.36) + 'px';
+    portal.style.top = (rect.top + rect.height*0.5) + 'px';
+    portal.classList.add('expand');
+  }, 3800);
+
+  setTimeout(()=>{
+    finishIntro();
+  }, 4700);
+}
+
+function finishIntro(){
+  if(introDone) return;
+  introDone = true;
+  introStage.style.transition = 'opacity 0.5s ease';
+  introStage.style.opacity = '0';
+  document.getElementById('skip-intro').style.display = 'none';
+  card.classList.add('reveal');
+  setTimeout(()=>{ introStage.style.display = 'none'; }, 500);
+}
+
+function skipIntro(){
+  finishIntro();
+}
+
+runIntro();
+
+/* ============ Funny bits ============ */
+const mascot = document.getElementById('mascot');
+const sub = document.getElementById('sub');
+const emailInput = document.getElementById('email');
+const passInput = document.getElementById('password');
+const eyeBtn = document.getElementById('eyeBtn');
+const capsWarn = document.getElementById('capsWarn');
+const loginBtn = document.getElementById('loginBtn');
+const toast = document.getElementById('toast');
+
+const subJokes = [
+  "The cat is judging your password strength.",
+  "100% guaranteed not a robot (probably).",
+  "Please don't use 'password123' again.",
+  "We promise not to sell your secrets. Much.",
+  "Loading trust issues... 3%"
+];
+let jokeIndex = 0;
+setInterval(()=>{
+  jokeIndex = (jokeIndex+1) % subJokes.length;
+  sub.style.opacity = 0;
+  setTimeout(()=>{ sub.textContent = subJokes[jokeIndex]; sub.style.opacity = 0.65; }, 300);
+}, 4000);
+
+emailInput.addEventListener('focus', ()=>{ mascot.className='mascot peek'; });
+emailInput.addEventListener('blur', ()=>{ mascot.className='mascot'; });
+passInput.addEventListener('focus', ()=>{ mascot.className='mascot wink'; mascot.textContent='🙈'; });
+passInput.addEventListener('blur', ()=>{ mascot.className='mascot'; mascot.textContent='🐱'; });
+
+function togglePass(){
+  const isPass = passInput.type === 'password';
+  passInput.type = isPass ? 'text' : 'password';
+  eyeBtn.textContent = isPass ? '🙈' : '👁️';
+  if(isPass) joke("Shh, don't let anyone peek!");
+}
+
+function checkCaps(e){
+  if(e.getModifierState && e.getModifierState('CapsLock')){
+    capsWarn.classList.add('show');
+  } else {
+    capsWarn.classList.remove('show');
+  }
+}
+
+const loadingJokes = [
+  "Waking up the hamsters...",
+  "Bribing the server...",
+  "Untangling the internet cables...",
+  "Convincing the database to cooperate...",
+  "Almost there, probably..."
+];
+
+function joke(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(joke._t);
+  joke._t = setTimeout(()=> toast.classList.remove('show'), 2200);
+}
+
+function handleLogin(e){
+  e.preventDefault();
+  loginBtn.classList.add('loading');
+  let i = 0;
+  loginBtn.textContent = loadingJokes[i];
+  const interval = setInterval(()=>{
+    i++;
+    if(i < loadingJokes.length){
+      loginBtn.textContent = loadingJokes[i];
+    } else {
+      clearInterval(interval);
+      loginBtn.textContent = "Welcome in! 🎉";
+      mascot.textContent = '😺';
+      mascot.className = 'mascot wink';
+      joke("Fooled you, this button doesn't actually log in yet 😹");
+      setTimeout(()=>{
+        loginBtn.classList.remove('loading');
+        loginBtn.textContent = "Enter the Void";
+      }, 2200);
+    }
+  }, 550);
+  return false;
+}
+</script>
+
+</body>
+</html>
